@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Minimal Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const map = L.map('map').setView([51.1657, 10.4515], 6);
+
+        // ChatGPT knew how to adapt die Icon design
+        // Red Marker
+        const redIcon = L.icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+            shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+
+        // Map Design
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap, © CartoDB',
+            maxZoom: 19
+        }).addTo(map);
+
+        function addStations(stationList) {
+            console.log("Empfangene Stationen:", stationList);
+
+            // create a marker fpr each station
+            // red marker won't work anymore... 
+            stationList.forEach(station => {
+                if (!station.Lat || !station.Lng) return;
+
+                const marker = L.marker([station.Lat, station.Lng]).addTo(map);
+                marker.bindPopup(
+                    `<b>${station.Name}</b><br>
+                     Wasserstand: ${station.Value ?? "?"} cm<br>
+                     Temperatur: ${station.Temperature ?? "?"} °C<br>
+                     Niederschlag: ${station.Precipitation ?? "?"} mm`
+                );
+
+
+                // Mouseover 
+                marker.on('mouseover', () => {
+                    marker.openPopup();
+                });
+
+                marker.on('mouseout', () => {
+                    marker.closePopup();
+                });
+
+                // Click event (if needed for postMessage)
+                marker.on('click', () => {
+                    const payload = {
+                        type: "markerClick",
+                        name: station.Name,
+                        value: station.Value
+                    };
+
+                    if (window.chrome && window.chrome.webview) {
+                        window.chrome.webview.postMessage(payload);
+                    } else {
+                        console.log("WebView2 nicht verfügbar");
+                    }
+                });
+            });
+        }
+        
+        // Add Station manually
+        function addSingleStation(station) {
+            const redIcon = L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+                shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            // Marker mit Standard oder rotem Icon
+            
+            const marker = L.marker([station.Lat, station.Lng], {
+                icon: station.isUserDefined ? redIcon : undefined
+            }).addTo(map);
+
+            // Popup anzeigen
+            marker.bindPopup(
+                `<b>${station.Name}</b><br>
+                 Wasserstand: ${station.Value ?? "?"} cm<br>
+                 Temperatur: ${station.Temperature ?? "?"} °C<br>
+                 Niederschlag: ${station.Precipitation ?? "?"} mm`
+            );
+
+
+            // Mouseover 
+            marker.on('mouseover', () => {
+                marker.openPopup();
+            });
+
+            marker.on('mouseout', () => {
+                marker.closePopup();
+            });
+
+            // Click-Event → Kommunikation mit C#
+            marker.on('click', () => {
+                const payload = {
+                    type: "markerClick",
+                    name: station.Name,
+                    value: station.Value ?? 0
+                };
+
+                if (window.chrome?.webview?.postMessage) {
+                    window.chrome.webview.postMessage(payload);
+                } else {
+                    console.log("WebView2 nicht verfügbar");
+                }
+            });
+        
+
+            // Test: find the fucking Marker
+            map.setView([station.Lat, station.Lng], 10);
+
+        }
+
+
+            
+
+     
+
+    </script>
+</body>
+</html>
